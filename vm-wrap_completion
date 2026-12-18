@@ -1,4 +1,4 @@
-__vm_auto_comp() {
+__vm-wrap_completion() {
     local cur prev
 
     cur=${COMP_WORDS[COMP_CWORD]}
@@ -7,16 +7,19 @@ __vm_auto_comp() {
     case ${COMP_CWORD} in
       1)
         # Base-level completion: show subcommands
-        COMPREPLY=($(compgen -W "make del list" -- ${cur}))
+        COMPREPLY=($(compgen -W "make del list update" -- "${cur}"))
         ;;
       2)
         # Inner completion
         case ${prev} in
           del)
-            COMPREPLY=($(compgen -W "$(sudo virsh list --all --name)" -- ${cur}))
+            local names
+            # Make sure the user is in group 'libvirt'
+            names=$(virsh --connect qemu:///system list --all --name)
+            COMPREPLY=($(compgen -W "${names}" -- "${cur}"))
             ;;
           list)
-            COMPREPLY=($(compgen -W "ip" -- ${cur}))
+            COMPREPLY=($(compgen -W "ip" -- "${cur}"))
             ;;
         esac
         ;;
@@ -26,7 +29,4 @@ __vm_auto_comp() {
         ;;
     esac
 }
-# `foo` <tab> <tab> would show autocomplete above wordlist
-complete -F __vm_auto_comp vm
-# If you want simplest wordlist, use below instead:
-#complete -W "make del list" ./vm.sh
+complete -F __vm-wrap_completion vm
