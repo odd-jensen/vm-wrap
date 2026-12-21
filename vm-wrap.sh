@@ -1,6 +1,12 @@
 #!/bin/bash
 set -e
 
+if ! id -nG "$USER" | grep -qw "libvirt"; then
+    echo $USER is not in group 'libvirt', exiting,
+    exit
+fi
+export LIBVIRT_DEFAULT_URI="qemu:///system"
+
 make() {
     FILE="cloud-init.yaml"
 
@@ -10,7 +16,7 @@ make() {
 	sed "s/hostname:.*/hostname: $1/g" $FILE > $TMP_FILE
     fi
 
-    sudo virt-install \
+    virt-install \
 	--name ${1:-debian} \
 	--memory 1024 \
 	--vcpus 1 \
@@ -22,19 +28,19 @@ make() {
 }
 
 delete() {
-    VM_STATE=$(sudo virsh domstate $1)
+    VM_STATE=$(virsh domstate $1)
     if [  $VM_STATE == "running" ]; then
-        sudo virsh destroy $1
+        virsh destroy $1
     fi
 
-    sudo virsh undefine $1 --remove-all-storage
+    virsh undefine $1 --remove-all-storage
 }
 
 list() {
     if [ "$1" == "ip" ]; then
-        sudo virsh net-dhcp-leases default
+        virsh net-dhcp-leases default
     else
-        sudo virsh list --all
+        virsh list --all
     fi
 }
 
