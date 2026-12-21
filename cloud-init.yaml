@@ -3,9 +3,11 @@ hostname: debian
 
 users:
   - name: <USER>
-    sudo: ALL=(ALL) NOPASSWD:ALL
+    sudo: ALL=(ALL:ALL) NOPASSWD:ALL
     shell: /bin/bash
-    lock_passwd: false
-    hashed_passwd: <hash of password>
     ssh_authorized_keys:
-      - <ssh public key>
+      - <SSH_PUB_KEY>
+
+    # Uncomment to set a password for the user
+    # lock_passwd: false
+    # hashed_passwd: <PASSWD_HASH>

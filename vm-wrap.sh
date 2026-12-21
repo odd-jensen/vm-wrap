@@ -2,18 +2,25 @@
 set -e
 
 if ! id -nG "$USER" | grep -qw "libvirt"; then
-    echo $USER is not in group 'libvirt', exiting,
-    exit
+    echo "WARNING: $USER is not in group 'libvirt'"
+    echo "script may not work correctly"
 fi
 export LIBVIRT_DEFAULT_URI="qemu:///system"
 
 make() {
     FILE="cloud-init.yaml"
+    TMP_FILE=$(mktemp)
+    trap 'rm -f "$TMP_FILE"' EXIT
+    cat $FILE > $TMP_FILE
+
+    # Looking for files ending in '.pub' in the users '.ssh' folder
+    # On first match, cat the content of the file and exit the search
+    SSH_PUB_KEY=$(find ~/.ssh -iname *.pub -exec cat '{}' \; -quit)
+    sed -i "s|<SSH_PUB_KEY>|$SSH_PUB_KEY|g" $TMP_FILE   # Using '|' instead because '/' can appear in the public key
+    sed -i "s/<USER>/$USER/g" $TMP_FILE
 
     if [ $1 ]; then
-	TMP_FILE=$(mktemp)
-	trap 'rm -f "$TMP_FILE"' EXIT
-	sed "s/hostname:.*/hostname: $1/g" $FILE > $TMP_FILE
+        sed -i "s/hostname:.*/hostname: $1/g" $TMP_FILE
     fi
 
     virt-install \
@@ -21,7 +28,7 @@ make() {
 	--memory 1024 \
 	--vcpus 1 \
 	--disk=size=10,backing_store=/var/lib/libvirt/images/debian-13-generic-amd64.qcow2 \
-	--cloud-init user-data=${TMP_FILE:-$FILE},disable=on \
+	--cloud-init user-data=${TMP_FILE},disable=on \
 	--network bridge=virbr0 \
 	--osinfo=debian13 \
 	--noautoconsole
