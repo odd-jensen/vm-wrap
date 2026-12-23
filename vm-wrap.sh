@@ -8,7 +8,9 @@ fi
 export LIBVIRT_DEFAULT_URI="qemu:///system"
 
 make() {
-    FILE="cloud-init.yaml"
+    SCRIPT_PATH=$(readlink -f -- "${BASH_SOURCE[0]}")
+    SCRIPT_DIR=$(dirname -- "$SCRIPT_PATH")
+    FILE="$SCRIPT_DIR/cloud-init.yaml"
     TMP_FILE=$(mktemp)
     trap 'rm -f "$TMP_FILE"' EXIT
     cat $FILE > $TMP_FILE
@@ -36,7 +38,7 @@ make() {
 
 delete() {
     VM_STATE=$(virsh domstate $1)
-    if [  $VM_STATE == "running" ]; then
+    if [ $VM_STATE == "running" ]; then
         virsh destroy $1
     fi
 

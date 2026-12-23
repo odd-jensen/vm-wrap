@@ -1,7 +1,9 @@
 #!/bin/bash
 set -e
 
-SOURCE_DIR=$(dirname -- "${BASH_SOURCE[0]}")
+# Absolute path to the actual script, following any symlinks
+SCRIPT_PATH=$(readlink -f -- "${BASH_SOURCE[0]}")
+SCRIPT_DIR=$(dirname -- "$SCRIPT_PATH")
 
 if ! [ -d ~/.local/share/bash-completion/completions ]; then
     mkdir -p ~/.local/share/bash-completion/completions
